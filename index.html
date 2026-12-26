@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>El campamento · The Walking Dead RPG</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Stencil+Display:wght@800&family=Source+Sans+3:wght@400;700&display=swap">
+<style>
+:root{color-scheme:light;--bg:#d9d4c3;--card:#eae7da;--ink:#2b2a22;--soft:#56533f;--line:#a39c84;--red:#7a1f2b;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 'Source Sans 3',sans-serif}
+main,header,nav{max-width:760px;margin:auto;padding:12px 18px}
+h1,h2,h3{font-family:'Big Shoulders Stencil Display',Impact,sans-serif;line-height:1.05;margin:.4em 0}
+h1{font-size:clamp(3rem,13vw,5.5rem);color:var(--red)}h2{font-size:2.2rem;border-bottom:3px solid var(--line)}h3{font-size:1.5rem}
+nav{display:flex;flex-wrap:wrap;gap:6px}
+button,input,textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:3px;padding:7px 12px}
+button{cursor:pointer}nav button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+input,textarea{width:100%;margin-bottom:6px}
+.item{background:var(--card);border-left:5px solid var(--line);padding:10px 14px;margin:8px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.item b{font-size:1.15rem}.item small{display:block;color:var(--soft)}.item a{color:var(--red)}
+#mapa{display:grid;grid-template-columns:repeat(8,1fr);gap:2px}
+#mapa span{aspect-ratio:1;background:var(--card);display:grid;place-items:center;font-size:.8rem;color:var(--soft)}
+#mapa span.on{background:var(--red);color:var(--bg);font-weight:700}
+section{display:none}section.ver{display:block}
+body{background:#d9d4c3 radial-gradient(circle at 20% 10%,#eae6d8,transparent 60%)}
+h2,h3{color:var(--red);text-transform:uppercase}h2{border-bottom:2px dashed var(--red)}
+.hoja{border:2px dashed var(--red);background:#e6e2d3;padding:10px}
+.rej{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px}
+.hoja label{display:block;font-weight:700}
+.hoja input,.hoja textarea,.hoja select{background:#f2efe4;border:0;border-bottom:1px dashed var(--red);width:100%;font-weight:400}
+.hoja textarea{min-height:90px}
+.atrs{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
+.atrs label{display:flex;gap:6px;align-items:center;font-size:.9rem;line-height:1.2}
+.atrs input,.hoja input[type=checkbox]{width:58px;border:1px dashed var(--red)}.hoja input[type=checkbox]{width:auto}
+.tabla{display:grid;grid-template-columns:minmax(0,3fr) repeat(var(--c),minmax(0,1fr));gap:3px}.tabla input{margin:0}
+#falta{font-weight:700;color:var(--red)}.bot{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+@media print{header,nav,details,#falta,.bot,#crear>p{display:none}body{background:#fff;font-size:12px}.hoja textarea{min-height:60px}*{print-color-adjust:exact}}
+</style>
+</head>
+<body>
+<header><h1>El campamento</h1><p>Campaña sandbox de mesa abierta para The Walking Dead Universe RPG.</p><p id="aviso" role="status"></p><p id="barra"></p></header>
+<nav></nav>
+<main></main>
+<script type="application/json" id="guardado">{}</script>
+<script>
+const PLANTILLA=(()=>{const c=document.documentElement.cloneNode(true);c.querySelectorAll('script:not([type])').forEach(s=>s.remove());const y=c.querySelector('body');return c.outerHTML.replace(/<\/body><\/html>$/,'')})();
+const S=[
+{id:'crear',t:'Crea tu personaje',listas:[]},
+{id:'refugio',t:'Refugio',listas:[
+ ['info','Nuestro refugio',['Nombre del lugar','Sector (ej. F5)','Descripción']],
+ ['jugadores','Jugadores',['Nombre','Arquetipo','Estado']],
+ ['pnj','PNJ',['Nombre','Arquetipo','Estado','Habilidades']]]},
+{id:'diario',t:'Diario',listas:[['diario','Diario del campamento',['Título','Qué pasó']]]},
+{id:'almacen',t:'Almacén',listas:[['almacen','Almacén',['Objeto','Cantidad','Detalle']]]},
+{id:'mapaS',t:'Mapa',listas:[]},
+{id:'arquetipos',t:'Arquetipos',listas:[['arquetipos','Arquetipos',['Nombre','Descripción y talentos']]]},
+{id:'recursos',t:'Recursos',listas:[['recursos','Fichas y enlaces',['Título','Enlace (https://…)','Nota']]]},
+{id:'reglas',t:'Reglas',listas:[['reglas','Reglas de la casa',['Título','Texto']]]}
+];
+const REGLAS=[["Los seis fundamentos", "1. Sobrevivir como sea: no hay camino marcado ni enemigo final.\n2. La muerte acecha: nunca acabarás con todos los caminantes; decide si resistir o huir.\n3. No hay lugar seguro: el entorno, los aliados o tu cabeza pueden fallarte.\n4. Importa el grupo: si tu personaje muere, creas otro y la historia sigue.\n5. Contamos una historia por escenas; lo que no aporta se salta.\n6. La ficción va antes que las reglas y los dados."], ["Tiradas", "Reserva de d6: atributo + habilidad + estrés + equipo o ayuda. Sin habilidad, solo el atributo.\nCon un 6 tienes éxito. Cada 6 extra da más daño, ventajas en la historia u otros efectos.\nMotivación: una vez por sesión, declarada antes de tirar, da 2 dados básicos."], ["Estrés y pifias", "Forzar: una vez por acción repites los dados que no sean 6 y ganas 1 de estrés.\nCada punto de estrés añade obligatoriamente un dado de otro color.\nUn 1 en un dado de estrés es un caminante: no puedes forzar y hay pifia, incluso con éxito (amenaza +1, ataque de caminante, sin munición o equipo roto)."], ["Salud y curación", "Todos tienen 3 puntos de vida. A 0 estás malherido: no caminas ni luchas, fallas toda prueba, ganas 1 de estrés y tiras herida crítica (D66).\nMedicina: un aliado te estabiliza con 1 punto, más 1 por éxito extra.\nComiendo una ración recuperas 1 punto al día."], ["Aliviar estrés y pilares", "Charla o momento de calma: quita 1 (nunca en combate o peligro).\nUna hora de juego con tu pilar: lo quita todo, una vez por sesión.\nUna noche seguida de sueño en lugar seguro: quita lo que marque una doble baja.\nPilares: uno PJ y uno PNJ como máximo. Para ganar otro, confíale tu vida o tus esperanzas en una escena."], ["Tipos de tirada", "D6: un dado.\nD66: el dado básico son las decenas y el de estrés las unidades.\nD666: centenas, decenas y unidades.\nDoble alta o baja: tira dos y quédate el mayor o el menor.\nTirada aleatoria: todos tiran 1d6; el más bajo sufre la complicación."], ["Romperse", "Haces una tirada de miedo al final de la sesión si un pilar muere, desaparece, te abandona o se vuelve contra ti; si matas o apaleas a un indefenso; si caes malherido; si llegas a 5 de estrés o si destruyen algo que te costó mucho, como el refugio."], ["Controlar el miedo", "Tira Ingenio o Empatía, +2 por cada pilar vivo y de tu lado. Sin dados de estrés y sin forzar. Si no sale ningún 6, tira 1d6: 1-2 pierdes la Motivación; 3-5 quedas Trastornado; 6 cambia tu Conflicto o ganas otro."], ["Trastornado y Motivación", "Trastornado: delirios, manías o conductas extrañas hasta que el grupo vea que te has recuperado. La Motivación perdida vuelve cuando demuestres de forma continuada que tienes por qué luchar."]];
+const datos={},$=(e,t,p)=>{const n=document.createElement(e);if(t!=null)n.textContent=t;if(p)p.append(n);return n};
+let dueno=location.hash==='#editar';
+const main=document.querySelector('main'),nav=document.querySelector('nav'),aviso=document.getElementById('aviso');
+S.forEach(s=>{
+ const b=$('button',s.t,nav),sec=$('section',null,main);sec.id=s.id;b.onclick=()=>ver(s.id);b.dataset.id=s.id;
+ s.listas.forEach(([col,titulo,campos])=>{
+  $('h2',titulo,sec);const caja=$('div',null,sec),form=$('div',null,sec);
+  datos[col]={campos,caja,form,filas:[]};
+ });
+ if(s.id==='mapaS'){$('h2','Mapa por sectores',sec);$('div',null,sec).id='mapa';$('p','El sector en rojo es el refugio.',sec)}
+});
+function ver(id){
+ main.querySelectorAll('section').forEach(s=>s.classList.toggle('ver',s.id===id));
+ nav.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===id));
+}
+function mapa(){
+ const m=document.getElementById('mapa');m.replaceChildren();
+ const ref=String(datos.info.filas[0]?.v[1]||'').trim().toUpperCase();
+ for(let f=1;f<=8;f++)for(const c of 'ABCDEFGH'){const x=$('span',c+f,m);if(c+f===ref)x.className='on'}
+}
+function pintar(col){
+ const d=datos[col];d.caja.replaceChildren();
+ let filas=d.filas;
+ if(col==='reglas')filas=[...REGLAS.map(v=>({v})),...filas];
+ if(col==='recursos')filas=[{v:["Ficha de personaje", "https://twd.salteadorneo.dev/resources/ficha.pdf"]},{v:["Bitácora de viaje", "https://twd.salteadorneo.dev/resources/bitacora-viaje.pdf"]},{v:["Ficha de desafíos", "https://twd.salteadorneo.dev/resources/ficha-desafios.pdf"]},{v:["Ficha de refugio", "https://twd.salteadorneo.dev/resources/ficha-refugio.pdf"]},...filas];
+ if(!filas.length)$('p','Todavía no hay nada aquí.',d.caja);
+ filas.forEach(r=>{
+  const it=$('div',null,d.caja);it.className='item';
+  $('b',r.v[0]||'',it);
+  r.v.slice(1).forEach((x,i)=>{
+   if(!x)return;const s=$('small',null,it);
+   if(col==='recursos'&&x.startsWith('https://')){const a=$('a','Abrir',s);a.href=x;a.target='_blank';a.rel='noopener'}
+   else s.textContent=d.campos[i+1]+': '+x;
+  });
+  if(dueno&&r.id){
+   $('button','Editar',it).onclick=()=>editor(col,r);
+   const del=$('button','Borrar',it);
+   del.onclick=()=>{if(del.textContent==='Borrar'){del.textContent='Confirmar borrado';return}cambiar(col,r.id)};
+  }
+ });
+ if(col==='info')mapa();
+}
+function boton(col){
+ const d=datos[col];d.form.replaceChildren();
+ if(dueno&&!(col==='info'&&d.filas.length))$('button','Añadir',d.form).onclick=()=>editor(col);
+}
+function editor(col,r){
+ const d=datos[col];d.form.replaceChildren();
+ const ins=d.campos.map((c,i)=>{const n=$(/Desc|Texto|pasó/.test(c)?'textarea':'input',null,d.form);n.placeholder=c;n.setAttribute('aria-label',c);n.value=r?.v[i]||'';return n});
+ $('button','Guardar',d.form).onclick=async()=>{
+  if(!ins[0].value.trim()){ins[0].focus();return}
+  const doc={v:ins.map(n=>n.value.trim()),t:r?.t||Date.now()};
+  cambiar(col,r?.id||'i'+Date.now(),doc);
+ };
+ $('button','Cancelar',d.form).onclick=()=>boton(col);
+ ins[0].focus();
+}
+const CLAVE='campamento';
+const base=JSON.parse(document.getElementById('guardado').textContent);
+let estado=base;
+if(dueno){try{const g=JSON.parse(localStorage.getItem(CLAVE));if(g&&g._fecha>(base._fecha||0))estado=g}catch(e){}}
+function cambiar(col,id,doc){
+ const filas=datos[col].filas.filter(r=>r.id!==id);
+ if(doc)filas.push({id,...doc});
+ filas.sort((a,b)=>col==='diario'?b.t-a.t:a.t-b.t);
+ datos[col].filas=filas;estado[col]=filas;estado._fecha=Date.now();
+ try{localStorage.setItem(CLAVE,JSON.stringify(estado))}catch(e){}
+ pintar(col);boton(col);
+}
+Object.keys(datos).forEach(col=>{datos[col].filas=estado[col]||[];pintar(col);boton(col)});
+ver('refugio');
+if(dueno){
+ aviso.textContent='Modo director. Al terminar, descarga la web y súbela para que tus jugadores vean los cambios.';
+ $('button','Descargar web actualizada',document.getElementById('barra')).onclick=()=>{
+  const json=JSON.stringify(estado).replace(/</g,'\\u003c');
+  const html='<!doctype html>\n'+PLANTILLA.replace(/(id="guardado">)[\s\S]*?(<\/script>)/,(m,a,b)=>a+json+b)+'\n<script>'+document.querySelector('script:not([type])').textContent+'<\/script></body></html>';
+  const a=$('a');a.href=URL.createObjectURL(new Blob([html],{type:'text/html'}));a.download='index.html';a.click();
+ };
+}
+/* Crea tu personaje */
+(()=>{
+const ATR=[['Fortaleza',['Aguante','Combate cuerpo a cuerpo','Fuerza']],['Agilidad',['Combate a distancia','Movilidad','Sigilo']],['Ingenio',['Exploración','Supervivencia','Tecnología']],['Empatía',['Influencia','Liderazgo','Medicina']]];
+const sec=document.getElementById('crear'),K='ficha-twd';
+let F={};try{F=JSON.parse(localStorage.getItem(K))||{}}catch(e){}
+const guardar=()=>{try{localStorage.setItem(K,JSON.stringify(F))}catch(e){}revisar()};
+function campo(p,k,label,tipo){
+ const l=$('label',label,p),n=$(tipo==='area'?'textarea':tipo==='sel'?'select':'input',null,l);
+ return atar(n,k);
+}
+function atar(n,k){n.dataset.k=k;if(n.type==='checkbox')n.checked=!!F[k];else setTimeout(()=>n.value=F[k]??n.dataset.def??'');n.oninput=()=>{F[k]=n.type==='checkbox'?n.checked:n.value;guardar()};return n}
+const caja=(c,t,p)=>{const d=$('div',null,p);d.className=c;if(t)$('h3',t,d);return d};
+$('h2','Crea tu personaje',sec);
+const g=$('details',null,sec);g.open=true;$('summary','Los pasos y sus reglas',g);const ol=$('ol',null,g);
+['Elige un arquetipo: quién eras antes del brote. También puedes crear tu personaje por libre, con el visto bueno del director.','Ponle un nombre fácil de recordar.','Elige un Conflicto: un problema o reto personal.','Elige tu Motivación: lo que te hace seguir. Una vez por sesión da +2 dados.','Reparte 13 puntos entre los atributos: de 2 a 4, y hasta 5 en el principal.','Reparte 12 puntos entre las habilidades: máximo 2, y hasta 3 en la principal.','Elige un talento (tu arquetipo ofrece tres) y cuenta cómo lo conseguiste.','Elige tu equipo.','Define tu relación con los demás personajes.','Elige dos Pilares: un PJ y un PNJ.','Describe tu refugio inicial.'].forEach(t=>$('li',t,ol));
+const aviso2=$('ul',null,sec);aviso2.id='falta';aviso2.setAttribute('aria-live','polite');
+const hoja=caja('hoja',null,sec);
+let c=caja('rej',null,hoja);
+campo(c,'nombre','Nombre');campo(c,'arq','Arquetipo');campo(c,'desc','Descripción','area');campo(c,'conf','Conflictos','area');campo(c,'mot','Motivación');campo(c,'pj','Pilar de PJ');campo(c,'pnj','Pilar de PNJ');
+const pa=campo(c,'patr','Atributo principal','sel'),ph=campo(c,'phab','Habilidad principal','sel');
+[pa,ph].forEach(s=>$('option','Elige…',s).value='');
+ATR.forEach(([a,hs])=>{$('option',a,pa);hs.forEach(h=>$('option',h,ph))});
+caja('',"Atributos y habilidades",hoja);c=caja('atrs',null,hoja);
+const num=(p,k,label,min,max,def)=>{const l=$('label',null,p),n=$('input',null,l);n.type='number';n.min=min;n.max=max;n.dataset.def=def;$('span',label,l);atar(n,k)};
+ATR.forEach(([a,hs])=>{const d=$('div',null,c);num(d,a,a.toUpperCase(),2,5,2);hs.forEach(h=>num(d,h,h,0,3,0))});
+c=caja('rej',null,hoja);
+campo(c,'tal','Talentos (y cómo los conseguiste)','area');campo(c,'her','Heridas críticas','area');
+const s=caja('',"Salud",c);$('p','3. Ileso',s);['2. Magullado','1. Maltrecho','0. Malherido'].forEach((t,i)=>{const l=$('label',null,s),n=$('input',null,l);n.type='checkbox';l.append(' '+t);atar(n,'sal'+i)});
+const e=caja('',"Estado",c);campo(e,'est','Estrés');campo(e,'xp','Experiencia');campo(e,'esp','Espacios de equipo');
+const tabla=(titulo,k,cols,n)=>{caja('',titulo,hoja);const t=caja('tabla',null,hoja);t.style.setProperty('--c',cols.length-1);cols.forEach(x=>$('b',x,t));for(let i=0;i<n;i++)cols.forEach((x,j)=>atar($('input',null,t),k+i+'_'+j).setAttribute('aria-label',x+' '+(i+1)))};
+tabla('Armas','arm',['Arma','Daño','Bonif.','Alcance'],3);
+tabla('Protección','pro',['Protección','Nivel','Penaliz.'],1);
+tabla('Equipo','eq',['Objeto','Bonif.'],10);
+tabla('Equipo guardado','gu',['Objeto','Ubicación'],3);
+c=caja('rej',null,hoja);
+campo(c,'peq','Objetos pequeños','area');campo(c,'rel','Relaciones con los demás PJ','area');campo(c,'ref','Refugio inicial','area');campo(c,'not','Notas','area');
+const cic=campo(c,'cic','Cicatriz o trauma (opcional)','area');
+const bot=caja('bot',null,sec);
+$('button','Tirar cicatriz (1d6)',bot).onclick=()=>{const r=1+Math.floor(Math.random()*6);cic.value=F.cic=r+'. '+['Mirada perdida: algo apagó tu luz interior','Cicatriz fea: sobreviviste por los pelos','Envejecimiento prematuro: pareces mayor de lo que eres','Agujero de bala: te dispararon y sigues aquí','Te falta algo: una oreja, un ojo o un dedo','Traumatizado: pesadillas, sobresaltos o manías'][r-1];guardar()};
+$('button','Imprimir o guardar en PDF',bot).onclick=()=>print();
+const v=$('button','Vaciar ficha',bot);v.onclick=()=>{if(v.textContent==='Vaciar ficha'){v.textContent='Confirmar vaciado';return}try{localStorage.removeItem(K)}catch(e){}F={};hoja.querySelectorAll('[data-k]').forEach(n=>{if(n.type==='checkbox')n.checked=false;else n.value=n.dataset.def||''});v.textContent='Vaciar ficha';revisar()};
+$('p','La ficha se guarda solo en este dispositivo. Guarda el PDF y envíaselo a tu director.',sec);
+function revisar(){
+ const m=[],val=(k,d)=>F[k]===undefined?d:Number(F[k]);
+ let a=0,h=0;
+ ATR.forEach(([n,hs])=>{const x=val(n,2),max=F.patr===n?5:4;a+=x;if(!Number.isInteger(x)||x<2||x>max)m.push(n+': debe estar entre 2 y '+max+'.');
+  hs.forEach(s=>{const y=val(s,0),mx=F.phab===s?3:2;h+=y;if(!Number.isInteger(y)||y<0||y>mx)m.push(s+': debe estar entre 0 y '+mx+'.')})});
+ if(a!==13)m.unshift('Atributos: llevas '+a+' de 13 puntos.');
+ if(h!==12)m.unshift('Habilidades: llevas '+h+' de 12 puntos.');
+ aviso2.replaceChildren();(m.length?m:['Reparto de puntos correcto.']).forEach(t=>$('li',t,aviso2));
+}
+revisar();
+if(dueno){
+ const l=$('label','Recuperar datos de un index.html anterior ',document.getElementById('barra')),f=$('input',null,l);f.type='file';f.accept='.html';
+ f.onchange=async()=>{try{const t=await f.files[0].text(),j=JSON.parse(t.match(/id="guardado">([\s\S]*?)<\/script>/)[1]);j._fecha=Date.now();localStorage.setItem(CLAVE,JSON.stringify(j));location.reload()}catch(e){document.getElementById('aviso').textContent='Ese archivo no contiene datos que pueda recuperar.'}};
+}
+})();
+/* Refugio interactivo */
+(()=>{
+const L={escuela:['Escuela',['reglas','arquetipos']],almacen:['Almacén',['almacen']],barracon:['Barracón',['crear']],biblioteca:['Biblioteca',['diario','mapaS']],hoguera:['Hoguera',['refugio']],bungalows:['Bungalows',['bungalows']],tablon:['Tablón',['recursos']]};
+const bg=$('section',null,main);bg.id='bungalows';
+const P=datos.pnj;bg.append(P.caja.previousElementSibling,P.caja,P.form);
+const inicio=$('section',null);inicio.id='inicio';main.prepend(inicio);
+const R=(x,y,w,h,f)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}"/>`;
+const T=(d,f)=>`<path d="${d}" fill="${f}"/>`;
+const vent=(x,y,n,s)=>Array.from({length:n},(_,i)=>R(x+i*s,y,13,16,i%3===1?'#e8b04b':'#1d1a16')).join('');
+const sitio=(id,x,y,dib)=>`<g class="sitio" data-l="${id}" role="button" tabindex="0" aria-label="${L[id][0]}">${dib}<rect x="${x-47}" y="${y}" width="94" height="22" rx="3" fill="#eae7da" stroke="#7a1f2b" stroke-width="2" stroke-dasharray="6 2"/><text x="${x}" y="${y+16}" text-anchor="middle">${L[id][0]}</text></g>`;
+let pinos='';for(let x=0;x<=400;x+=16)pinos+=T(`M${x-13} 118L${x} ${62+(x*7%31)}L${x+13} 118Z`,'#1f2a20');
+let valla='';for(let x=4;x<400;x+=9)if(x<170||x>228)valla+=T(`M${x} 466v-${24+x%7}l3-6l3 6v${24+x%7}z`,'#4a3524');
+const zombi=(x,y)=>`<g fill="#161a14" transform="translate(${x} ${y})"><circle cx="3" cy="0" r="5"/><path d="M-3 6l10 1 2 14-3 14h-3l-1-12-4 13h-4l4-18-9 3-1-3 9-8z"/></g>`;
+inicio.innerHTML=`<svg viewBox="0 0 400 480" width="100%" aria-label="Mapa del refugio: toca un lugar">
+<defs><linearGradient id="cielo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3d3a45"/><stop offset="1" stop-color="#c9824a"/></linearGradient></defs>
+${R(0,0,400,120,'url(#cielo)')}<circle cx="310" cy="56" r="20" fill="#f0c27a"/>${pinos}${R(0,116,400,364,'#6d6a48')}
+${T('M180 480L192 330L60 250L80 240L200 305L320 215L340 225L210 320L222 480Z','#8d7c59')}
+${sitio('escuela',92,212,R(30,140,124,70,'#8a4a37')+T('M24 142L92 108L160 142Z','#4d2a24')+vent(40,152,5,23)+vent(40,180,2,23)+R(86,178,16,32,'#2a1d16'))}
+${sitio('almacen',308,206,T('M250 204v-50q58-42 116 0v50z','#77807a')+T('M262 150v54M284 136v68M332 136v68M354 150v54','none').replace('fill="none"','fill="none" stroke="#586059" stroke-width="3"')+R(290,166,36,38,'#3b3f3a'))}
+${sitio('biblioteca',300,330,R(250,272,100,56,'#a59a80')+T('M242 274L300 240L358 274Z','#5a4b3b')+[258,280,314,336].map(x=>R(x,278,8,50,'#ddd5bd')).join('')+R(292,292,18,36,'#35261b'))}
+${sitio('barracon',92,318,R(22,274,140,42,'#6b5a3e')+T('M16 276L34 252H150L168 276Z','#39352a')+vent(32,284,6,22))}
+${sitio('hoguera',198,278,T('M178 272l40-10M178 262l40 10','none').replace('fill="none"','stroke="#3a281b" stroke-width="7"')+T('M184 266q-4-20 14-36q0 14 10 18q8 14-6 20z','#d9531e')+T('M192 266q-2-12 8-20q10 14 0 20z','#f5c04a'))}
+${sitio('bungalows',80,404,[18,62,106].map(x=>R(x,376,32,28,'#80603f')+T(`M${x-4} 378l20-22 20 22z`,'#4a3b2c')+R(x+11,386,10,18,'#2a1d16')).join(''))}
+${sitio('tablon',300,398,R(272,370,4,32,'#3a281b')+R(324,370,4,32,'#3a281b')+R(266,356,68,36,'#8b6b43')+R(274,362,16,20,'#e9e3cf')+R(296,366,14,18,'#d8ceb0')+R(314,361,13,17,'#eee8d8'))}
+${valla}${R(166,428,6,40,'#32241a')}${R(226,428,6,40,'#32241a')}${zombi(24,458)}${zombi(116,461)}${zombi(352,457)}${zombi(378,461)}</svg>
+<p>Toca un lugar del refugio para entrar.</p>`;
+const css=$('style','.sitio{cursor:pointer}.sitio text{font:700 14px sans-serif;fill:#2b2a22}.sitio:hover,.sitio:focus-visible{filter:brightness(1.3);outline:none}.sitio:focus-visible rect:last-of-type{stroke-width:4}',document.head);
+nav.replaceChildren();
+[['inicio',['Refugio',['inicio']]],...Object.entries(L)].forEach(([id,[t]])=>{const b=$('button',t,nav);b.dataset.id=id;b.onclick=()=>ir(id)});
+function ir(id){
+ const v=L[id]?L[id][1]:['inicio'];
+ main.querySelectorAll(':scope>section').forEach(s=>s.classList.toggle('ver',v.includes(s.id)));
+ nav.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===id));
+ scrollTo(0,0);
+}
+inicio.querySelectorAll('.sitio').forEach(g=>{g.onclick=()=>ir(g.dataset.l);g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();ir(g.dataset.l)}}});
+ir('inicio');
+})();
+</script>
+</body>
+</html>
