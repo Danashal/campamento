@@ -1,10 +1,9 @@
 <!doctype html>
-<html lang="es">
-<head>
+<html lang="es"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Nuevo Meder · The Walking Dead RPG</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Stencil+Display:wght@800&family=Source+Sans+3:wght@400;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Stencil+Display:wght@800&amp;family=Source+Sans+3:wght@400;700&amp;display=swap">
 <style>
 :root{color-scheme:light;--bg:#d9d4c3;--card:#eae7da;--ink:#2b2a22;--soft:#56533f;--line:#a39c84;--red:#7a1f2b;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
@@ -58,7 +57,8 @@ nav button{flex:none;white-space:nowrap;padding:6px 9px;font-size:clamp(13px,1.9
 <header><h1>Nuevo Meder</h1><p>Campaña sandbox de mesa abierta para The Walking Dead Universe RPG.</p><p id="aviso" role="status"></p><p id="barra"></p></header>
 <nav></nav>
 <main></main>
-<script type="application/json" id="guardado">{}</script>
+<script type="application/json" id="guardado">{"fichas":[{"id":"f-daniel garcía","t":1798338541574,"v":["Daniel García"],"d":{"tipo":"PJ","nombre":"Daniel García","arq":"Científico","desc":"Callado","conf":"Lógica sin emociones","mot":"Los salvaré a todos","pj":"Ana Nieto","pnj":"Pendiente","patr":"Ingenio","phab":"Tecnología","Fortaleza":2,"Aguante":0,"Combate cuerpo a cuerpo":0,"Fuerza":0,"Agilidad":4,"Combate a distancia":2,"Movilidad":2,"Sigilo":2,"Ingenio":5,"Exploración":1,"Supervivencia":2,"Tecnología":3,"Empatía":2,"Influencia":0,"Liderazgo":0,"Medicina":0,"tal":"Jerga técnica: usas Tecnología en lugar de Influencia en temas complejos","arm0_0":"Lanza","arm0_1":"2","arm0_2":"+2","arm0_3":"Cuerpo","arm1_0":"Subfusil","arm1_1":"2","arm1_2":"+3","arm1_3":"Corto","arm2_0":"Arco","arm2_1":"1","arm2_2":"+2","arm2_3":"Largo","eq0_0":"Linterna","eq1_0":"Cocina de gas","eq2_0":"Equipo médico básico","rel":"Me das curiosidad","cic":"5. Te falta algo: una oreja, un ojo o un dedo"}}],"_fecha":1798464193715,"_db":"https://nuevo-meder-default-rtdb.europe-west1.firebasedatabase.app","stock":[{"id":"s0","q":0,"t":0,"v":["Raciones","Unidades"]},{"id":"s1","q":0,"t":1,"v":["Equipo Médico","Unidades"]},{"id":"s2","q":0,"t":2,"v":["Diesel","litros"]},{"id":"s3","q":0,"t":3,"v":["Gasolina","litros"]},{"id":"s4","q":0,"t":4,"v":["Baterías","unidades"]},{"id":"s1798457798573","q":0,"t":1798457798573,"v":["Aceite","Litros"]},{"id":"s1798457816378","q":0,"t":1798457816378,"v":["Sosa cáustica","Kilos"]},{"id":"s1798457833395","q":0,"t":1798457833395,"v":["Hipoclorito sódico","Litros"]}],"proyectos":[{"id":"p1798456666525","mats":[{"n":200,"s":"s1798457798573"},{"n":1,"s":"s1798457833395"}],"t":1798456666526,"v":["Biodiesel"]}],"obras":[{"id":"p1798457948797","t":1798457948797,"v":["Valla reforzada"]}]}</script>
+
 <script>
 const PLANTILLA=(()=>{const c=document.documentElement.cloneNode(true);c.querySelectorAll('script:not([type])').forEach(s=>s.remove());const y=c.querySelector('body');return c.outerHTML.replace(/<\/body><\/html>$/,'')})();
 const S=[
@@ -697,6 +697,4 @@ const svg=s.querySelector('svg'),ns='http://www.w3.org/2000/svg';
 $('p','Toca la hoguera (Diario del Refugio) o el cartel (Rumores).',s);
 })();
 datos.stock.form.className='fila';
-</script>
-</body>
-</html>
+</script></body></html>
