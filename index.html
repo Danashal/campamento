@@ -1,10 +1,9 @@
 <!doctype html>
-<html lang="es">
-<head>
+<html lang="es"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Nuevo Meder · The Walking Dead RPG</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Stencil+Display:wght@800&family=Source+Sans+3:wght@400;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Stencil+Display:wght@800&amp;family=Source+Sans+3:wght@400;700&amp;display=swap">
 <style>
 :root{color-scheme:light;--bg:#d9d4c3;--card:#eae7da;--ink:#2b2a22;--soft:#56533f;--line:#a39c84;--red:#7a1f2b;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
@@ -53,7 +52,8 @@ nav button{flex:none;white-space:nowrap;padding:6px 9px;font-size:clamp(13px,1.9
 <header><h1>Nuevo Meder</h1><p>Campaña sandbox de mesa abierta para The Walking Dead Universe RPG.</p><p id="aviso" role="status"></p><p id="barra"></p></header>
 <nav></nav>
 <main></main>
-<script type="application/json" id="guardado">{}</script>
+<script type="application/json" id="guardado">{"fichas":[{"id":"f-daniel garcía","t":1798338541574,"v":["Daniel García"],"d":{"tipo":"PJ","nombre":"Daniel García","arq":"Científico","desc":"Callado","conf":"Lógica sin emociones","mot":"Los salvaré a todos","pj":"Ana Nieto","pnj":"Pendiente","patr":"Ingenio","phab":"Tecnología","Fortaleza":2,"Aguante":0,"Combate cuerpo a cuerpo":0,"Fuerza":0,"Agilidad":4,"Combate a distancia":2,"Movilidad":2,"Sigilo":2,"Ingenio":5,"Exploración":1,"Supervivencia":2,"Tecnología":3,"Empatía":2,"Influencia":0,"Liderazgo":0,"Medicina":0,"tal":"Jerga técnica: usas Tecnología en lugar de Influencia en temas complejos","arm0_0":"Lanza","arm0_1":"2","arm0_2":"+2","arm0_3":"Cuerpo","arm1_0":"Subfusil","arm1_1":"2","arm1_2":"+3","arm1_3":"Corto","arm2_0":"Arco","arm2_1":"1","arm2_2":"+2","arm2_3":"Largo","eq0_0":"Linterna","eq1_0":"Cocina de gas","eq2_0":"Equipo médico básico","rel":"Me das curiosidad","cic":"5. Te falta algo: una oreja, un ojo o un dedo"}}],"_fecha":1798454886615,"_db":"https://nuevo-meder-default-rtdb.europe-west1.firebasedatabase.app","stock":[{"id":"s0","q":0,"t":0,"v":["Raciones","raciones"]},{"id":"s1","q":0,"t":1,"v":["Equipo Médico","equipos"]},{"id":"s2","q":0,"t":2,"v":["Diesel","litros"]},{"id":"s3","q":0,"t":3,"v":["Gasolina","litros"]},{"id":"s4","q":0,"t":4,"v":["Baterías","unidades"]}],"proyectos":[],"obras":[]}</script>
+
 <script>
 const PLANTILLA=(()=>{const c=document.documentElement.cloneNode(true);c.querySelectorAll('script:not([type])').forEach(s=>s.remove());const y=c.querySelector('body');return c.outerHTML.replace(/<\/body><\/html>$/,'')})();
 const S=[
@@ -643,6 +643,4 @@ if(dueno){
 }
 function alta(c){const f=datos[c].form;if(f.childElementCount||!libre())return;window.altaProyecto(c)}
 })();
-</script>
-</body>
-</html>
+</script></body></html>
