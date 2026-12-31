@@ -160,7 +160,7 @@ header{max-width:min(1280px,98vw);padding-bottom:60px}
 @media print{.donde svg{max-width:100%}}
 
 .tabtal tr.act th,.tabtal tr.act td{background:#e9d98f;font-weight:700}
-</style>
+.chip{display:inline-block;background:#e8dfc2;border:1px solid #6d6247;padding:2px 4px 2px 8px;margin:2px 4px 2px 0;border-radius:3px}.chip .aspa{margin-left:4px}.prod{margin-top:10px;padding-top:6px;border-top:1px dashed #6d6247}.prod p{margin:4px 0}.prod .fila{flex-wrap:wrap}.prod-l{margin:6px 0}#produccion{margin-top:18px}#produccion table{width:100%}#produccion .fila input[type=number]{max-width:90px;flex:none}</style>
 </head>
 <body>
 <header><h1>The Walking Dead: Nuevo Meder</h1><p>Campaña de rol de mesa abierta basada en The Walking Dead Universe.</p><p id="aviso" role="status"></p><p id="barra"></p></header>
@@ -761,22 +761,60 @@ h.after(datos.info.caja,datos.info.form);datos.info.caja.before($('h3','Datos de
 const stock=()=>datos.stock.filas;
 window.altaProyecto=c=>alta(c);
 const quitar=(b,f)=>{b.onclick=()=>{if(b.textContent==='Borrar'){b.textContent='Confirmar borrado';return}f()}};
+window.fmtRec=x=>{const y=stock().find(s=>s.id===x.s);if(!y)return x.n+' (artículo eliminado)';const u=y.v[1].toLowerCase(),n=y.v[0].toLowerCase();return x.n+' '+u+(n===u?'':' de '+n)};
+const txtL=a=>(a||[]).map(window.fmtRec).join(', ');
+function listaEd(par,tit,r,campo,col){
+ const a=r[campo]||[],d=$('div',null,par);d.className='prod-l';$('b',tit+': ',d);
+ if(!a.length)d.append('—');
+ a.forEach((x,i)=>{const s=$('span',window.fmtRec(x)+' ',d);s.className='chip';const q=$('button','✕',s);q.className='aspa';q.setAttribute('aria-label','Quitar');q.onclick=()=>cambiar(col,r.id,{...r,[campo]:a.filter((_,j)=>j!==i)})});
+ const f=$('div',null,par);f.className='fila';const sel=$('select',null,f);sel.setAttribute('aria-label',tit+': artículo');
+ $('option','Artículo…',sel).value='';stock().filter(y=>!y.g).forEach(y=>{$('option',y.v[0]+' ('+y.v[1].toLowerCase()+')',sel).value=y.id});
+ const n=$('input',null,f);n.type='number';n.min=1;n.placeholder='Cantidad';n.setAttribute('aria-label',tit+': cantidad');
+ $('button','Añadir',f).onclick=()=>{const q=Math.trunc(+n.value);if(!sel.value||q<1)return;cambiar(col,r.id,{...r,[campo]:[...a.filter(x=>x.s!==sel.value),{s:sel.value,n:q}]})};
+}
+function prodUI(c,r,col){
+ const m=r.mats||[],sem=(r.outS||[]).length||(r.inS||[]).length,def=sem||(r.outA||[]).length;
+ if(!def&&!dueno&&!r.hecho)return;
+ const p=$('div',null,c);p.className='prod';$('h4','Producción',p);
+ if(!dueno){
+  if((r.outA||[]).length)$('p','Al completarlo: '+txtL(r.outA)+'.',p);
+  if((r.outS||[]).length)$('p','Produce cada semana: '+txtL(r.outS)+'.',p);
+  if((r.inS||[]).length)$('p','Necesita cada semana (lo traen los PNJ en sus incursiones): '+txtL(r.inS)+'.',p);
+ }else{
+  $('p','Solo el director define qué produce cada proyecto y qué necesita para seguir produciendo.',p).className='ayu';
+  listaEd(p,'Al completarlo (una vez)',r,'outA',col);listaEd(p,'Produce cada semana',r,'outS',col);listaEd(p,'Necesita cada semana',r,'inS',col);
+ }
+ if(r.hecho){
+  $('p','✔ Proyecto completado'+(sem?(r.parado?' · producción parada.':' · produciendo cada semana.'):'.'),p);
+  if(dueno&&sem){const t=$('button',r.parado?'Reanudar producción':'Parar producción',p);t.onclick=()=>cambiar(col,r.id,{...r,parado:!r.parado})}
+ }else if(dueno){
+  const falta=m.filter(x=>(stock().find(s=>s.id===x.s)?.q||0)<x.n);
+  if(falta.length)$('p','Aún no se puede completar: faltan '+falta.map(x=>window.fmtRec({s:x.s,n:x.n-(stock().find(s=>s.id===x.s)?.q||0)})).join(', ')+'.',p).className='ayu';
+  else{const t=$('button','Completar proyecto',p);t.onclick=()=>{
+   if(t.dataset.ok!=='1'){t.dataset.ok='1';t.textContent='Confirmar: gasta los materiales y da el resultado';return}
+   const q={};const add=(x,k)=>{q[x.s]=(q[x.s]??(stock().find(s=>s.id===x.s)?.q||0))+k*x.n};
+   m.forEach(x=>add(x,-1));(r.outA||[]).forEach(x=>add(x,1));
+   Object.entries(q).forEach(([id,v])=>{const y=stock().find(s=>s.id===id);if(y)cambiar('stock',id,{t:y.t,v:y.v,g:y.g,q:Math.max(0,v)})});
+   cambiar(col,r.id,{...r,hecho:true})}}
+ }
+}
 function proyectos(col){
  const d=datos[col];d.caja.replaceChildren();
  if(!d.filas.length)$('p','Todavía no hay proyectos.',d.caja);
  d.filas.forEach(r=>{
   const c=$('div',null,d.caja);c.className='item proyecto';$('b',r.v[0],c);
   const m=r.mats||[],tiene=x=>stock().find(s=>s.id===x.s)?.q||0;
-  const luz=!m.length?-1:m.every(x=>tiene(x)>=x.n)?2:m.some(x=>tiene(x)>0)?1:0;
+  const luz=r.hecho?2:!m.length?-1:m.every(x=>tiene(x)>=x.n)?2:m.some(x=>tiene(x)>0)?1:0;
   const s=$('div',null,c);s.className='semaforo';
   ['#d2362b','#e8b21e','#2f9e44'].forEach((color,i)=>{const p=$('i',null,s);if(i===luz){p.style.background=color;p.style.opacity=1}});
-  $('span',['Faltan materiales','Materiales incompletos','Materiales disponibles'][luz]||'Sin materiales definidos',s);
+  $('span',r.hecho?'Proyecto completado':['Faltan materiales','Materiales incompletos','Materiales disponibles'][luz]||'Sin materiales definidos',s);
   if(!m.length&&r.v[1])$('small','Requisitos anotados: '+r.v[1],c);
   const ed=libre(),marco=$('div',null,c);marco.className='tabla-mat';const t=$('table',null,marco),h=$('tr',null,t);
   ['Material','Necesario','Disponible','Unidad',...(ed?['']:[])].forEach(x=>$('th',x,h));
   m.forEach((x,i)=>{const it=stock().find(y=>y.id===x.s),f=$('tr',null,t);
    [it?it.v[0]:'Artículo eliminado',x.n,tiene(x),it?it.v[1].replace(/^./,c=>c.toUpperCase()):'—'].forEach(v=>$('td',String(v),f));
    if(ed){const b=$('button','✕',$('td',null,f));b.className='aspa';b.setAttribute('aria-label','Eliminar material '+(it?it.v[0]:''));b.onclick=()=>cambiar(col,r.id,{...r,mats:m.filter((_,j)=>j!==i)})}});
+  prodUI(c,r,col);
   if(!ed)return;
   const f=$('tr',null,t),sel=$('select',null,$('td',null,f));sel.setAttribute('aria-label','Material');
   $('option','Material…',sel).value='';stock().forEach(y=>$('option',y.v[0]+(y.g==='v'?' (vehículo)':y.g==='a'?' (arma)':''),sel).value=y.id);
@@ -832,9 +870,71 @@ $('p','En esta web, el Máster apunta los PX de cada personaje en activo y regis
 $('div',null,s).id='activos-caja';pintar('fichas');
 const v=$('button','← Volver a los Bungalows');v.onclick=()=>window.irA('bungalows');document.getElementById('crear').prepend(v);
 })();
+/* Producción semanal y cierre de semana */
+(()=>{
+const al=document.getElementById('almacen');
+datos.semana={campos:['Informe'],caja:$('div'),form:$('div'),filas:estado.semana||[]};
+const prods=()=>[...datos.proyectos.filas,...datos.obras.filas];
+const inf=()=>datos.semana.filas.find(r=>r.id==='inf')||{id:'inf',t:0,n:0,lineas:[],botin:[],pob:0};
+const guardar=o=>{const{id,...x}=o;cambiar('semana','inf',{...x,t:0})};
+const st=id=>datos.stock.filas.find(s=>s.id===id);
+const box=$('div',null,al);box.id='produccion';
+const sums=(arr)=>(arr||[]).map(window.fmtRec).join(', ');
+function neto(){const m={},s=(k,v)=>m[k]=(m[k]||0)+v;
+ prods().filter(r=>r.hecho&&!r.parado).forEach(r=>{(r.outS||[]).forEach(x=>s(x.s,x.n));(r.inS||[]).forEach(x=>s(x.s,-x.n))});
+ const i=inf();if(i.pob>0)s('s0',-i.pob*7);return m}
+function cerrar(){
+ const i=inf(),q={},L=[];datos.stock.filas.forEach(s=>q[s.id]=s.q||0);const o={...q};
+ if((i.botin||[]).length){(i.botin||[]).forEach(x=>{q[x.s]=(q[x.s]||0)+x.n});L.push('Incursiones: los supervivientes han traído '+sums(i.botin)+'.')}
+ else L.push('Incursiones: esta semana los PNJ no han traído nada.');
+ prods().filter(r=>r.hecho&&((r.outS||[]).length||(r.inS||[]).length)).forEach(r=>{
+  const nm=r.v[0];if(r.parado){L.push('⏸ '+nm+': parado.');return}
+  const falta=(r.inS||[]).filter(x=>(q[x.s]||0)<x.n);
+  if(falta.length){L.push('✖ '+nm+' se detiene esta semana: faltan '+falta.map(x=>window.fmtRec({s:x.s,n:x.n-(q[x.s]||0)})).join(', ')+'.');return}
+  (r.inS||[]).forEach(x=>q[x.s]-=x.n);(r.outS||[]).forEach(x=>q[x.s]=(q[x.s]||0)+x.n);
+  L.push('✔ '+nm+(r.inS&&r.inS.length?': gasta '+sums(r.inS):':')+(r.outS&&r.outS.length?(r.inS&&r.inS.length?' y ':' ')+'produce '+sums(r.outS):'')+'.')});
+ if(i.pob>0){const need=i.pob*7,have=q.s0||0;q.s0=Math.max(0,have-need);
+  L.push(have>=need?'Comida: '+i.pob+' supervivientes consumen '+need+' raciones.':'⚠ Hambre: se necesitaban '+need+' raciones y solo había '+have+'. El director decide las consecuencias.')}
+ const chg={};Object.keys(q).forEach(id=>{if(q[id]!==o[id]){const y=st(id);chg[id]=o[id];if(y)cambiar('stock',id,{t:y.t,v:y.v,g:y.g,q:q[id]})}});
+ guardar({...i,n:(i.n||0)+1,lineas:L,botinAnt:i.botin||[],botin:[],antes:chg,hay:1});
+}
+function deshacer(){
+ const i=inf();Object.entries(i.antes||{}).forEach(([id,v])=>{const y=st(id);if(y)cambiar('stock',id,{t:y.t,v:y.v,g:y.g,q:v})});
+ guardar({...i,n:Math.max(0,(i.n||0)-1),lineas:i.n>1?['Se ha deshecho la última semana.']:[],botin:i.botinAnt||[],botinAnt:[],antes:{},hay:0});
+}
+function panel(){
+ box.replaceChildren();const i=inf();
+ $('h3','Producción y suministros del refugio',box);
+ const it=$('div',null,box);it.className='item';
+ if(i.n){$('b','Informe de la semana '+i.n,it);(i.lineas||[]).forEach(l=>$('div',l,it))}else $('div','Todavía no se ha cerrado ninguna semana.',it);
+ if((i.botin||[]).length){const bt=$('div',null,box);bt.className='item';$('b','Botín de las incursiones de esta semana',bt);$('div','Los PNJ han traído: '+sums(i.botin)+'. Se sumará al almacén al cerrar la semana.',bt)}
+ const n=neto(),ks=Object.keys(n).filter(k=>n[k]&&st(k));
+ $('h4','Producción semanal del refugio',box);
+ if(!ks.length)$('p','Todavía no hay proyectos produciendo. Al completar uno que produzca algo, aparecerá aquí su efecto semanal.',box).className='ayu';
+ else{const t=$('table',null,box);t.className='fichas';const h=$('tr',null,t);['Recurso','Cada semana','En el almacén','Aguanta'].forEach(x=>$('th',x,h));
+  ks.forEach(k=>{const y=st(k),f=$('tr',null,t);$('td',y.v[0],f);$('td',(n[k]>0?'+':'−')+Math.abs(n[k])+' '+y.v[1].toLowerCase(),f);$('td',String(y.q||0),f);$('td',n[k]<0?Math.floor((y.q||0)/-n[k])+' semanas':'—',f)})}
+ if(!dueno)return;
+ const m=$('div',null,box);m.className='item';$('h4','Cierre de semana (solo director)',m);
+ $('p','1. Pide a los jugadores que tiren por las incursiones de los PNJ y anota aquí lo que han conseguido. 2. Indica cuántos supervivientes hay que alimentar (7 raciones por persona y semana). 3. Cierra la semana: se suma el botín, se produce lo que se pueda y se gasta la comida.',m).className='ayu';
+ const a=i.botin||[],d=$('div',null,m);d.className='prod-l';$('b','Botín de las incursiones: ',d);if(!a.length)d.append('—');
+ a.forEach((x,j)=>{const s=$('span',window.fmtRec(x)+' ',d);s.className='chip';const q=$('button','✕',s);q.className='aspa';q.setAttribute('aria-label','Quitar');q.onclick=()=>guardar({...i,botin:a.filter((_,k)=>k!==j)})});
+ const f=$('div',null,m);f.className='fila';const sel=$('select',null,f);sel.setAttribute('aria-label','Artículo traído');
+ $('option','Artículo…',sel).value='';datos.stock.filas.filter(y=>!y.g).forEach(y=>{$('option',y.v[0]+' ('+y.v[1].toLowerCase()+')',sel).value=y.id});
+ const c=$('input',null,f);c.type='number';c.min=1;c.placeholder='Cantidad';c.setAttribute('aria-label','Cantidad traída');
+ $('button','Añadir al botín',f).onclick=()=>{const v=Math.trunc(+c.value);if(!sel.value||v<1)return;guardar({...i,botin:[...a.filter(x=>x.s!==sel.value),{s:sel.value,n:v}]})};
+ const g=$('div',null,m);g.className='fila';$('span','Supervivientes a alimentar:',g);
+ const p=$('input',null,g);p.type='number';p.min=0;p.value=i.pob||0;p.setAttribute('aria-label','Supervivientes a alimentar');p.onchange=()=>guardar({...i,pob:Math.max(0,Math.trunc(+p.value)||0)});
+ const z=$('div',null,m);z.className='fila';
+ const cb=$('button','Cerrar semana '+((i.n||0)+1),z);cb.onclick=()=>{if(cb.dataset.ok!=='1'){cb.dataset.ok='1';cb.textContent='Confirmar: cerrar la semana '+((i.n||0)+1);return}cerrar()};
+ if(i.hay){const u=$('button','Deshacer la última semana',z);u.onclick=()=>{if(u.dataset.ok!=='1'){u.dataset.ok='1';u.textContent='Confirmar: deshacer';return}deshacer()}}
+}
+const p2=pintar;
+pintar=c=>{if(c==='semana'){panel();return}p2(c);if(c==='stock'||c==='proyectos'||c==='obras')panel()};
+panel();
+})();
 /* Almacén y proyectos compartidos */
 (()=>{
-const COMP=['stock','proyectos','obras'],aviso=document.getElementById('aviso');
+const COMP=['stock','proyectos','obras','semana'],aviso=document.getElementById('aviso');
 const url=()=>estado._db?estado._db+'/meder':'';
 const fallo=()=>{aviso.textContent='No se ha podido conectar con los datos compartidos. Revisa tu conexión.'};
 const pedir=(ruta,op)=>fetch(url()+ruta+'.json',op).then(r=>{if(!r.ok)throw r.status;return r.json()});
@@ -866,7 +966,7 @@ if(dueno){
   const v=i.value.trim().replace(/\/+$/,'');
   if(v&&!/^https:\/\/[\w.-]+\.(firebaseio\.com|firebasedatabase\.app)$/.test(v)){aviso.textContent='Esa dirección no parece de una base de datos de Firebase.';return}
   estado._db=v;estado._fecha=Date.now();try{localStorage.setItem(CLAVE,JSON.stringify(estado))}catch(e){}
-  aviso.textContent='Guardado. Pulsa Publicar en la web para que lo usen tus jugadores.';primera=true;ultimo='';leer();pintar('stock');COMP.slice(1).forEach(alta);
+  aviso.textContent='Guardado. Pulsa Publicar en la web para que lo usen tus jugadores.';primera=true;ultimo='';leer();pintar('stock');['proyectos','obras'].forEach(alta);
  };
 }
 function alta(c){const f=datos[c].form;if(f.childElementCount||!libre())return;window.altaProyecto(c)}
@@ -1154,7 +1254,7 @@ function duelo(c,o,sig){
  const st=$('div',null,k);st.className='vidas';
  const vid=()=>{st.replaceChildren();[A,B].forEach(x=>{const s=$('span',null,st);s.className='vida';$('b',x.n+': ',s);s.append('♥'.repeat(Math.max(0,x.v))+'♡'.repeat(Math.max(0,3-Math.max(0,x.v)))+(x.v<=0?' Malherido':''))})};vid();
  const info=$('p',null,k);info.className='pool';
- info.textContent=A.n+': '+A.formula+' = '+A.pool+' dados'+(A.pj&&A.pj.est?' + '+A.pj.est+' de estrés':'')+(A.prot?' · Protección '+A.prot:'')+'.  '+B.n+': '+B.formula+' = '+B.pool+' dados'+(B.prot?' · Protección '+B.prot:'')+'.'+(o.cob?' '+A.n+' está a cubierto.':'');
+ const refInfo=()=>{info.textContent=A.n+': '+A.formula+' = '+A.pool+' dados'+(A.pj&&A.pj.est?' + '+A.pj.est+' de estrés':'')+(A.prot?' · Protección '+A.prot:'')+'.  '+B.n+': '+B.formula+' = '+B.pool+' dados'+(B.prot?' · Protección '+B.prot:'')+'.'+(o.cob?' '+A.n+' está a cubierto.':'')};refInfo();
  const zona=$('div',null,k),bt=$('div',null,k);bt.className='bot';
  const b=$('button','Atacar',bt);
  const proteger=(x,d)=>{if(!x.prot||d<=0)return{d,t:''};const r=tirar(x.prot,0),e=exitos(r);return{d:Math.max(0,d-e),t:x.n+' tira '+x.prot+' dados de Protección: '+r.b.join(' ')+' → '+e+' éxito'+(e===1?'':'s')+', reduce el daño en '+e+'.'}};
@@ -1171,9 +1271,9 @@ function duelo(c,o,sig){
   else if(eb>ea){db=B.dano+Math.max(0,eb-ea-1);quien=B.n+' gana'+(eb-ea>1?' y los éxitos de más suman +'+(eb-ea-1)+' de daño':'')+'.'}
   else quien='Nadie obtiene éxitos: no hay daño.';
   $('b',quien+' ',l);
-  if(da){const p=proteger(B,da);B.v-=p.d;l.append((p.t?p.t+' ':'')+B.n+' sufre '+p.d+' de daño. ')}
-  if(db){const p=proteger(A,db);A.v-=p.d;l.append((p.t?p.t+' ':'')+A.n+' sufre '+p.d+' de daño. ')}
-  vid();bt.replaceChildren();
+  if(da){const p=proteger(B,da);B.v-=p.d;l.append((p.t?p.t+' ':'')+B.n+' sufre '+p.d+' de daño. ');if(B.pj&&p.d>0){B.pj.est++;l.append(B.n+' sufre 1 punto de estrés por recibir un golpe'+(o.disparo?' (un disparo)':'')+'. ')}}
+  if(db){const p=proteger(A,db);A.v-=p.d;l.append((p.t?p.t+' ':'')+A.n+' sufre '+p.d+' de daño. ');if(A.pj&&p.d>0){A.pj.est++;l.append(A.n+' sufre 1 punto de estrés por '+(o.disparo?'recibir un disparo':'recibir un golpe')+'. ')}}
+  vid();refInfo();bt.replaceChildren();
   if(A.v<=0||B.v<=0){const w=$('p',(A.v<=0?A.n:B.n)+' está Malherido: no puede hacer nada relevante y sufre una herida crítica.',zona);w.className='veredicto mal';
    $('button','Continuar',bt).onclick=()=>sig({ganaA:B.v<=0&&A.v>0});}
   else{regla(zona,'La pelea continúa:','si ambos seguís en pie podéis atacaros de nuevo.');$('button','Atacar de nuevo',bt).onclick=b.onclick}
@@ -1196,7 +1296,7 @@ function horda(c,o,sig){
  const cab=$('p',null,k);cab.className='pool';
  const zona=$('div',null,k),bt=$('div',null,k);bt.className='bot';
  const sel=[];
- function cabecera(){cab.textContent='Nivel de Amenaza '+S.nivel+' + Tamaño de Horda '+S.tam+' = Amenaza de Horda '+(S.nivel+S.tam)+'. Asalto '+S.ronda+'.'+(S.libre?' Tienes '+S.libre+' éxito gratis del asalto anterior.':'')}
+ function cabecera(tras){cab.textContent=(tras?'Tras este asalto: ':'')+'Nivel de Amenaza '+S.nivel+' + Tamaño de Horda '+S.tam+' = Amenaza de Horda '+(S.nivel+S.tam)+(tras?'.':'. Asalto '+S.ronda+'.')+(S.libre?' Tienes '+S.libre+' éxito gratis del asalto anterior.':'')}
  function ronda(){
   cabecera();zona.replaceChildren();bt.replaceChildren();sel.length=0;
   const lv=Math.min(6,Math.max(3,S.nivel));
@@ -1218,7 +1318,7 @@ function horda(c,o,sig){
   const nov=Object.keys(QUE).filter(h=>!SK[lv].includes(h));
   if(nov.length)parr(zona,'No valen en este nivel: '+nov.join(', ')+'.').className='ayu';
   const go=$('button','Tirar los tres',bt);go.onclick=()=>{
-   zona.replaceChildren();let tot=S.libre,pif=false;S.libre=0;
+   zona.replaceChildren();let tot=S.libre,pif=false;S.libre=0;const niv0=S.nivel;
    sel.forEach(([p,s])=>{const h=p.hab[s.value]||{a:DEF[s.value],n:0,b:0},n=p.at[h.a]+h.n+h.b,r=tirar(n,p.est),e=exitos(r);tot+=e;if(camin(r))pif=true;
     $('b',p.n+' ('+s.value+', '+n+' dados'+(p.est?' + '+p.est+' de estrés':'')+'): '+e+' éxito'+(e===1?'':'s'),zona);dados(zona,r)});
    const am=S.nivel+S.tam,m=$('p','Total: '+tot+' éxitos frente a una Amenaza de Horda de '+am+'.',zona);
@@ -1232,7 +1332,8 @@ function horda(c,o,sig){
     if(S.perd===1){S.nivel++;regla(zona,'Consecuencia:','al perder, el DJ elige una opción: subir el Nivel de Amenaza, subir el Tamaño de Horda o que la horda ataque. Aquí sube el Nivel de Amenaza a '+S.nivel+', así que la Amenaza de Horda aumenta y cambian las habilidades que valen: mira la tabla del próximo asalto.')}
     else{S.tam++;regla(zona,'Consecuencia:','esta vez el DJ aumenta el Tamaño de Horda a '+S.tam+'. Cuanto más dura el combate, más difícil se pone.')}
     if(pif)regla(zona,'Pifia:','alguien sacó un ☠, así que además sufre un ataque individual de caminante.')}
-   S.ronda++;
+   S.ronda++;cabecera(true);
+   if(S.nivel!==niv0){$('h4','Así queda ahora la tabla (Nivel de Amenaza '+S.nivel+')',zona);tablaNivel(zona,S.nivel)}
    if(S.ronda>3){regla(zona,'Fin del tutorial:','en una partida real el combate seguiría hasta ganar, huir o morir. Aquí lo dejamos para que repitas el tutorial si quieres otra tirada.');$('button','Continuar',bt).onclick=()=>sig({ok:false});return}
    $('button','Siguiente asalto',bt).onclick=ronda;
   };
@@ -1280,17 +1381,17 @@ correr('tut1','Tutorial 1: pruebas de habilidad',()=>{
 
 /* TUTORIAL 2: combate contra vivos */
 correr('tut2','Tutorial 2: combate contra vivos',()=>{
- const l=clon(PJ.lucia);const L={n:'Lucía',v:3,pj:l,pool:9,formula:'Agilidad 4 + Combate a distancia 3 + fusil +2',dano:2,prot:4};
+ const l=clon(PJ.lucia);const Ld=()=>({n:'Lucía',v:3,pj:l,pool:9,formula:'Agilidad 4 + Combate a distancia 3 + fusil +2',dano:2,prot:4});const Lc=()=>({n:'Lucía',v:3,pj:l,pool:7,formula:'Fortaleza 3 + Combate cuerpo a cuerpo 2 + cuchillo +2',dano:1,prot:4});
  return[
   intro(['Lucía vigila un camino desde detrás de un muro derruido. Dos saqueadores se acercan decididos a quitarle la mochila.'],
    [['Duelo:','un combate entre pocos adversarios se resuelve con una tirada enfrentada. Los dos tiran y gana quien saque más éxitos: inflige el daño de su arma. Cada éxito de ventaja a partir del segundo añade +1 de daño. Con el mismo número de éxitos (al menos uno), os herís los dos. Si nadie saca éxitos, no hay daño.'],
     ['Vida:','todo el mundo tiene 3 puntos de vida. Si llegas a cero estás Malherido: fuera de combate y con una herida crítica.'],
     ['Alcance:','Corto es menos de 25 metros (cuerpo a cuerpo o pistola); Largo va de 25 a 100 metros y exige Combate a distancia.']],[l]),
-  (c,sig)=>duelo(c,{titulo:'1. Duelo a distancia',texto:'Un saqueador dispara desde 40 metros con un fusil viejo. Está a alcance Largo, así que los dos usan Combate a distancia. Lucía está a cubierto tras el muro y lleva un chaleco ligero.',cob:true,
-    a:L,b:{n:'Saqueador',v:3,pool:6,formula:'Agilidad 3 + Combate a distancia 1 + fusil +2',dano:2,prot:0}},sig),
+  (c,sig)=>duelo(c,{titulo:'1. Duelo a distancia',texto:'Un saqueador dispara desde 40 metros con un fusil viejo. Está a alcance Largo, así que los dos usan Combate a distancia. Lucía está a cubierto tras el muro y lleva un chaleco ligero.',cob:true,disparo:true,
+    a:Ld(),b:{n:'Saqueador',v:3,pool:6,formula:'Agilidad 3 + Combate a distancia 1 + fusil +2',dano:2,prot:0}},sig),
   nota('Cobertura y protección',['Quien está a cubierto obliga al atacante a distancia a quitar un éxito de su tirada antes de comparar. La cobertura no protege contra el cuerpo a cuerpo.','Cuando recibes un ataque con protección, tiras tantos dados como el nivel de tu protección (un chaleco ligero es nivel 4). Cada 6 reduce el daño en 1.'],[]),
-  (c,sig)=>duelo(c,{titulo:'2. Cuerpo a cuerpo',texto:'El segundo saqueador ha llegado hasta el muro con una palanca. Ya están a alcance Corto: no hay cobertura posible. Lucía saca el cuchillo.',cob:false,
-    a:L,b:{n:'Saqueador con palanca',v:3,pool:5,formula:'Fortaleza 3 + Combate cuerpo a cuerpo 1 + palanca +1',dano:2,prot:0}},sig),
+  (c,sig)=>duelo(c,{titulo:'2. Cuerpo a cuerpo',texto:'El segundo saqueador ha llegado hasta el muro con una palanca. Ya está a alcance Corto: el fusil no sirve de nada y la cobertura tampoco protege del cuerpo a cuerpo. Lucía, ya recuperada del primer duelo, suelta el fusil, saca el cuchillo y pelea con Combate cuerpo a cuerpo.',cob:false,
+    a:Lc(),b:{n:'Saqueador con palanca',v:3,pool:5,formula:'Fortaleza 3 + Combate cuerpo a cuerpo 1 + palanca +1',dano:2,prot:0}},sig),
   nota('Otras reglas útiles',['Objetivo indefenso: si atacas a alguien que no te ve venir o no puede defenderse, no hay tirada enfrentada. Solo necesitas un éxito y cada éxito extra suma +1 de daño.','Movimiento: en lugar de atacar puedes ponerte a cubierto o acercarte o alejarte un nivel de alcance con una tirada de Movilidad.','Primeros auxilios: un Malherido puede volver a levantarse si alguien tiene éxito en una tirada de Medicina; solo cura un punto de vida, pero la herida crítica sigue ahí.'],[])
  ]});
 
