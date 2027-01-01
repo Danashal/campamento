@@ -10,7 +10,7 @@
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 'Source Sans 3',sans-serif}
-main,header,nav{max-width:760px;margin:auto;padding:12px 18px}
+main,header,nav{max-width:min(1280px,97vw);margin:auto;padding:12px 18px}
 h1,h2,h3{font-family:'Big Shoulders Stencil Display',Impact,sans-serif;line-height:1.05;margin:.4em 0}
 h1{font-size:clamp(3rem,13vw,5.5rem);color:var(--red)}h2{font-size:2.2rem;border-bottom:3px solid var(--line)}h3{font-size:1.5rem}
 nav{display:flex;flex-wrap:wrap;gap:6px}
@@ -40,7 +40,7 @@ h2,h3{color:var(--red);text-transform:uppercase}h2{border-bottom:2px dashed var(
 #mapa{display:block;overflow-x:auto}#mapa svg{display:block;width:100%;min-width:700px}#aula,#mapaS{width:min(1200px,96vw);margin-left:calc(50% - min(600px,48vw))}.vista{overflow-x:auto}.vista svg{display:block;width:100%;min-width:760px}
 .d7{cursor:pointer}.d7:hover{fill:#5f9a5833;stroke:#4f8a4b}
 .sitio:not(:hover):not(:focus-visible) .zona{stroke:#5a8f52;stroke-opacity:.85;stroke-width:3;fill:#5a8f5214}
-nav{flex-wrap:nowrap;overflow-x:auto;max-width:860px;gap:4px;justify-content:safe center}
+nav{flex-wrap:nowrap;overflow-x:auto;max-width:min(1280px,97vw);gap:4px;justify-content:safe center}
 nav button{flex:none;white-space:nowrap;padding:6px 9px;font-size:clamp(13px,1.9vw,16px)}
 .fichas{width:100%;border-collapse:collapse}.fichas th,.fichas td{border-bottom:1px solid var(--line);padding:6px;text-align:left}.item select{font:inherit;padding:7px}
 .hoja [hidden]{display:none}
@@ -160,7 +160,18 @@ header{max-width:min(1280px,98vw);padding-bottom:60px}
 @media print{.donde svg{max-width:100%}}
 
 .tabtal tr.act th,.tabtal tr.act td{background:#e9d98f;font-weight:700}
-.chip{display:inline-block;background:#e8dfc2;border:1px solid #6d6247;padding:2px 4px 2px 8px;margin:2px 4px 2px 0;border-radius:3px}.chip .aspa{margin-left:4px}.prod{margin-top:10px;padding-top:6px;border-top:1px dashed #6d6247}.prod p{margin:4px 0}.prod .fila{flex-wrap:wrap}.prod-l{margin:6px 0}#produccion{margin-top:18px}#produccion table{width:100%}#produccion .fila input[type=number]{max-width:90px;flex:none}</style>
+.chip{display:inline-block;background:#e8dfc2;border:1px solid #6d6247;padding:2px 4px 2px 8px;margin:2px 4px 2px 0;border-radius:3px}.chip .aspa{margin-left:4px}.prod{margin-top:10px;padding-top:6px;border-top:1px dashed #6d6247}.prod p{margin:4px 0}.prod .fila{flex-wrap:wrap}.prod-l{margin:6px 0}#produccion{margin-top:18px}#produccion table{width:100%}#produccion .fila input[type=number]{max-width:90px;flex:none}/* Aprovechar el ancho en tablet y ordenador */
+@media(min-width:1000px){
+ :is(#reglas,#recursos,#diario,#refugio,#rumores,#master) div:has(>.item+.item){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px;align-items:start}
+ div.donde{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:0 26px;align-items:start}
+ div.donde>figure{grid-column:1;grid-row:1/8;margin:0}div.donde>:not(figure){grid-column:2}
+ :is(#reglas,#recursos,#diario,#refugio,#rumores,#master) div:has(>.item+.item)>:is(h2,h3,h4){grid-column:1/-1}
+ #estado-ref{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px;align-items:start}#estado-ref>:is(h2,h3,details){grid-column:1/-1}#estado-ref>.item{min-width:0}
+}
+@media(min-width:1500px){
+ :is(#reglas,#recursos,#diario,#refugio,#rumores) div:has(>.item+.item){grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+</style>
 </head>
 <body>
 <header><h1>The Walking Dead: Nuevo Meder</h1><p>Campaña de rol de mesa abierta basada en The Walking Dead Universe.</p><p id="aviso" role="status"></p><p id="barra"></p></header>
