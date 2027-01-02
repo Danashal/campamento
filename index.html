@@ -220,6 +220,7 @@ header{max-width:min(1280px,98vw);padding-bottom:60px}
 .edit-top button{color:var(--ink,#2b2a22)}
 .edit-cont{max-width:1240px;margin:16px auto;padding:0 12px}
 @media(max-width:700px){.edit-ov .fsec #falta{top:100px}.edit-top small{display:none}}
+#sinpublicar{background:#8b1e1e;color:#fff;padding:8px 12px;border-radius:4px;font-weight:700;margin:6px 0;border:2px solid #fff3}#sinpublicar[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -729,6 +730,12 @@ if(!dueno)return;
 // publicar directamente en GitHub Pages
 const barra=document.getElementById('barra'),aviso=document.getElementById('aviso'),b=$('button','Publicar en la web');barra.prepend(b);
 const caja=$('div',null,barra),K='gh-llave';let visto=base._fecha||0,forzar=false;
+const ban=$('div');ban.id='sinpublicar';ban.hidden=true;ban.setAttribute('role','status');barra.prepend(ban);
+ban.textContent='⚠ Hay cambios en este navegador que la web publicada aún no tiene. Pulsa «Publicar en la web» para que tus jugadores los vean.';
+const pubF=()=>{try{return +localStorage.getItem('pub-fecha')||0}catch(e){return 0}};
+const f0=base._fecha||0;
+const revis=()=>{ban.hidden=!((estado._fecha||0)>Math.max(f0,pubF()))};
+revis();setInterval(revis,2000);
 const usuario=location.hostname.endsWith('.github.io')?location.hostname.split('.')[0]:'';
 const repo=location.pathname.split('/').filter(x=>x&&!x.endsWith('.html'))[0]||usuario+'.github.io';
 const leer=()=>{try{return localStorage.getItem(K)}catch(e){return null}};
@@ -751,7 +758,7 @@ b.onclick=async()=>{
   const bytes=new TextEncoder().encode(window.ultimo);let bin='';for(let i=0;i<bytes.length;i+=32768)bin+=String.fromCharCode(...bytes.subarray(i,i+32768));
   const p=await fetch(url,{method:'PUT',headers:cab,body:JSON.stringify({message:'Actualizar desde la web',content:btoa(bin),sha})});
   if(!p.ok)throw p.status;
-  visto=estado._fecha||0;forzar=false;aviso.textContent='Publicado. Tus jugadores lo verán en unos minutos, al recargar.';
+  visto=estado._fecha||0;forzar=false;try{localStorage.setItem('pub-fecha',String(estado._fecha||0))}catch(e){}revis();aviso.textContent='Publicado. Tus jugadores lo verán en unos minutos, al recargar.';
  }catch(e){
   if(e===401){try{localStorage.removeItem(K)}catch(x){}aviso.textContent='La llave no vale o ha caducado. Pulsa Publicar para poner otra.'}
   else aviso.textContent='No se ha podido publicar'+(typeof e==='number'?' (error '+e+': revisa los permisos de la llave y el nombre del repositorio)':'. Comprueba la conexión')+'.';
